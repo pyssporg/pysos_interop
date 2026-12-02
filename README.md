@@ -1,6 +1,6 @@
 # pysos_interop
 
-`pysos_interop` is the communication hub contract for system-of-systems simulation: one neutral `EntityState` plus working protocol interop, so engines and viewers exchange entity state without owning each other's schema. The core is standard-library only; DIS and RPR support are optional extras.
+`pysos_interop` is the communication hub contract for system-of-systems simulation: one neutral `EntityState` plus working protocol interop, so engines and viewers exchange entity state without owning each other's schema. The core is standard-library only; DIS and Rerun export are optional extras. RPR traffic is consumed from a `pyfmi_rpr`-built communication FMU through its wire interface; this package neither owns RPR nor imports `pyfmi_rpr` or `pysos_rpr`.
 
 ## Install
 
@@ -10,16 +10,14 @@ adapters need their extra.
 ```bash
 pip install pysos-interop
 pip install "pysos-interop[dis]"   # IEEE 1278.1 Entity State PDU codec
-pip install "pysos-interop[rpr]"   # RPR-derived protobuf codec, Python >= 3.11
 pip install "pysos-interop[rerun]" # optional .rrd export, Python >= 3.11
 pip install -e ".[dev]"            # this checkout, with tests and lint
 pip install -e "repos/pysos_interop[dev]"  # from the workspace root
 ```
 
-The core never imports any adapter. `pysos_interop.rpr` imports `pysos_rpr`
-when the module is imported, so RPR is a dependency of that path only;
-`pysos_interop.rerun_sink` imports `rerun` lazily when a sink is constructed.
-The `dis`, `rpr` and `rerun` extras are independent.
+The core never imports any adapter. `pysos_interop.dis` imports `opendis` when
+the module is imported; `pysos_interop.rerun_sink` imports `rerun` lazily when
+a sink is constructed. The `dis` and `rerun` extras are independent.
 
 ## API
 
@@ -52,38 +50,6 @@ Abstract names (`unix://@name`, or `UnixChannel("@name")`) need no filesystem
 cleanup and are preferable for ephemeral runs. A pathname receiver unlinks a
 stale socket before binding, but refuses to remove a non-socket path.
 
-## RPR
-
-RPR position is geocentric ECEF while `EntityState` is local ENU, so every
-encode and decode requires an explicit `RprOrigin`. There is no default and no
-process-wide origin.
-
-```python
-from pysos_interop.rpr import (
-    RprExtras, RprOrigin, decode_frame, encode_entity_state,
-)
-
-origin = RprOrigin(57.7, 12.0, 100.0)        # WGS84 lat/lon/height
-# origin = RprOrigin.from_ecef((x, y, z))   # or an ECEF reference point
-
-payload = encode_entity_state(state, origin=origin)
-frame = decode_frame(payload, origin=origin, timestamp=state.timestamp)
-assert frame.state.key == state.key
-```
-
-- `decode_frame(..., strict=True)` rejects unknown protobuf fields;
-  `strict=False` preserves them, and re-encoding is byte-identical.
-- `RprExtras` carries the data `EntityState` has no field for: dead-reckoning
-  algorithm and 15-octet parameter block, body acceleration, `is_frozen`,
-  entity type, platform kind and marking character set. `exercise_id` and
-  `timestamp` have no RPR field, so they are not on the wire.
-- `RprChannel` wraps one `Channel` as a synchronous RPR source/sink. It owns no
-  socket and starts no thread.
-- `RprJsonlRecorder`, `iter_rpr_jsonl`, `iter_rpr_frames` and
-  `replay_rpr_jsonl` record payload bytes with optional sequence and timestamp.
-  This is a separate format from `JsonlRecorder`; the DIS recording format is
-  unchanged.
-
 ## Truth stream and measurement CSV
 
 `TruthRecorder` writes one row per entity per sample together with a
@@ -109,8 +75,8 @@ is `nan`, which the measurement layer reports as missing coverage.
 
 ## Sample fan-in
 
-`SampleFanIn` aligns one sample per expected slug when each RPR publisher owns
-its own ordinal sequence. RPR has no time field, so
+`SampleFanIn` aligns one sample per expected slug when each publisher owns its
+own ordinal sequence. Ordinal-only wire samples have no time field, so
 `sample_timestamp(n, sample_period_s)` defines sample `n` at
 `n * sample_period_s`.
 
@@ -125,12 +91,12 @@ fan_in.flush()                     # drains the tail at end of stream
 ```
 
 It is recorder-side assembly only: standard library, no socket, no file format,
-no RPR import, and no run control or CLI.
+no protocol import, and no run control or CLI.
 
 ## Rerun export (optional)
 
 `pysos_interop.rerun_sink` turns a recorded JSONL stream, or live
-`EntityState`/`RprFrame` values, into an `.rrd` file. It is synchronous, owns no
+`EntityState` values, into an `.rrd` file. It is synchronous, owns no
 thread or socket, and imports `rerun` only when a sink is constructed, so the
 core stays dependency-light and the module imports cleanly without the extra.
 
@@ -165,7 +131,7 @@ ruff check src tests
 ```
 
 The multicast test is skipped unless `PYSOS_NETWORK_TESTS=1` is set. Ruff is
-configured in `pyproject.toml` (line length 100, target `py310`). Read
+configured in `pyproject.toml` (line length 100, target `py311`). Read
 [`AGENTS.md`](AGENTS.md) and the
 [intent](docs/breakdown/00-intent/intent.md) before changing behaviour; the
 module stack is in

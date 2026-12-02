@@ -17,7 +17,7 @@ It owns a neutral entity-state model plus protocol adapters at the edge. It
 does not own scenarios, orchestration, engines, or project-specific payloads.
 
 - Modules: `model`, `rates`, `geo`, `dead_reckoning`, `transport`, `jsonl`,
-  `truth`, `fanin`, and the optional `dis`, `rpr` and `rerun_sink` adapters.
+  `truth`, `fanin`, and the optional `dis` and `rerun_sink` adapters.
 - It sits near the bottom of the dependency graph; consumers depend on it,
   never the reverse.
 - `SampleFanIn` is recorder-side passive sample assembly. It takes an injectable
@@ -40,16 +40,17 @@ does not own scenarios, orchestration, engines, or project-specific payloads.
   measurement CSV are neutral hub formats; the optional rerun sink exports the
   neutral stream and is not a protocol bridge.
 - **The core has no dependency on another `pysos_*` or `pyssp_*` package.**
-  Optional protocol extras may depend on a sibling vocabulary package: only
-  the `rpr` extra uses `pysos-rpr`, and the core never imports it.
+  Do not add a sibling vocabulary package as a dependency.
 - **Protocol dependencies are optional.** `import pysos_interop` and every core
-  module must work without `opendis`, `pysos_rpr` and `rerun-sdk`; only
-  `pysos_interop.dis`, `pysos_interop.rpr` and `pysos_interop.rerun_sink` may
-  require them, and only when those paths are used.
-- **No CLI and no application framework.** `Channel`, `RprChannel`,
-  `JsonlRecorder`, `RprJsonlRecorder`, `SampleFanIn` and the `iter_*` functions
-  are library edge code; do not add run control. The fan-in assembles samples
-  handed to it and never drives a run.
+  module must work without `opendis` and `rerun-sdk`; only
+  `pysos_interop.dis` and `pysos_interop.rerun_sink` may require them, and only
+  when those paths are used.
+- **RPR is consumed, not owned.** RPR interoperability is consumed from a
+  `pyfmi_rpr`-built communication FMU through its wire interface, never as a
+  Python import of `pyfmi_rpr` or `pysos_rpr`.
+- **No CLI and no application framework.** `Channel`, `JsonlRecorder`,
+  `SampleFanIn` and the `iter_*` functions are library edge code; do not add
+  run control. The fan-in assembles samples handed to it and never drives a run.
 
 ## Code guidelines
 

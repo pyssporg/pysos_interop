@@ -65,12 +65,33 @@ def test_core_import_does_not_load_opendis():
     assert result.returncode == 0, result.stderr
 
 
-def test_core_import_does_not_load_pysos_rpr():
-    result = _run(
-        "import sys, pysos_interop; "
-        "assert 'pysos_rpr' not in sys.modules, sorted(sys.modules); "
-        "assert 'pysos_interop.rpr' not in sys.modules"
-    )
+def test_core_import_needs_no_rpr_package():
+    code = """
+import sys
+
+class Blocker:
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname in {"pysos_rpr", "pyfmi_rpr"} or fullname.startswith(
+            ("pysos_rpr.", "pyfmi_rpr.")
+        ):
+            raise ImportError("blocked for test")
+        return None
+
+sys.meta_path.insert(0, Blocker())
+import pysos_interop
+import pysos_interop.dead_reckoning
+import pysos_interop.fanin
+import pysos_interop.geo
+import pysos_interop.jsonl
+import pysos_interop.model
+import pysos_interop.rates
+import pysos_interop.transport
+import pysos_interop.truth
+assert 'pysos_rpr' not in sys.modules, sorted(sys.modules)
+assert 'pyfmi_rpr' not in sys.modules, sorted(sys.modules)
+assert 'pysos_interop.rpr' not in sys.modules
+"""
+    result = _run(code)
     assert result.returncode == 0, result.stderr
 
 

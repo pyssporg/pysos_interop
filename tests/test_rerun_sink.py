@@ -140,26 +140,9 @@ def test_recording_without_labels_or_colours_keeps_previous_output(tmp_path):
         )
 
 
-def test_observe_accepts_an_rpr_frame(tmp_path):
-    rpr = pytest.importorskip("pysos_interop.rpr")
-    origin = rpr.RprOrigin(57.7, 12.0, 100.0)
-    state = state_at(KEYS[0], 3)
-    payload = rpr.encode_entity_state(state, origin=origin)
-    frame = rpr.decode_frame(payload, origin=origin, timestamp=state.timestamp)
-    assert isinstance(frame, rpr.RprFrame)
-
-    rrd_path = tmp_path / "frame.rrd"
-    with RerunSink(rrd_path) as sink:
-        sink.observe(frame)
-
-    logged = entity_paths_in(rrd_path)
-    assert entity_path(frame.state.key, "pose") in logged
-    assert entity_path(frame.state.key, "marker") in logged
-
-
 def test_observe_rejects_an_unknown_type(tmp_path):
     with RerunSink(tmp_path / "bad.rrd") as sink:
-        with pytest.raises(TypeError, match="EntityState or RprFrame"):
+        with pytest.raises(TypeError, match="EntityState"):
             sink.observe(object())
 
 

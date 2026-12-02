@@ -1,4 +1,4 @@
-"""Rerun sink over decoded RPR frames and neutral entity state.
+"""Rerun sink over neutral entity state.
 
 The Rerun world frame is ENU: x=east, y=north, z=up.  ``EntityState``
 orientation is Z-Y-X Euler ``(roll, pitch, yaw)`` in radians and is logged as
@@ -10,7 +10,7 @@ core module.  Without the ``rerun-sdk`` package the sink raises ``ImportError``
 with the extra to install; the pure path/rotation helpers keep working.
 
 The sink is synchronous: it owns no thread, no socket and no run control.  It
-turns a recorded JSONL stream into an ``.rrd`` file or logs live frames as
+turns a recorded JSONL stream into an ``.rrd`` file or logs live states as
 they are handed to :meth:`RerunSink.observe`.
 
 Labels and colours are keyed by the documented wire slug
@@ -27,14 +27,11 @@ import math
 from collections import deque
 from collections.abc import Iterable, Mapping
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from .geo import GeoOrigin
 from .jsonl import iter_jsonl
 from .model import EntityKey, EntityState, Vec3
-
-if TYPE_CHECKING:
-    from .rpr import RprFrame
 
 _IMPORT_HINT = (
     "pysos_interop.rerun_sink requires the optional 'rerun-sdk' package; "
@@ -125,22 +122,12 @@ def _climb_angle_deg(previous: tuple[float, Vec3] | None, state: EntityState) ->
     return math.degrees(math.atan2(climb_rate, ground_speed))
 
 
-def _state_of(item: EntityState | RprFrame) -> EntityState:
-    state = getattr(item, "state", item)
-    if not isinstance(state, EntityState):
-        raise TypeError(
-            f"observe expects EntityState or RprFrame, got {type(item).__name__}"
-        )
-    return state
-
-
 class RerunSink:
     """Log entity states to an ``.rrd`` file.
 
     Constructing the sink imports ``rerun`` and opens the recording.  Call
-    :meth:`observe` with any number of :class:`EntityState` or
-    :class:`~pysos_interop.rpr.RprFrame` values, then :meth:`close` to flush
-    the file.  It is a context manager.
+    :meth:`observe` with any number of :class:`EntityState` values, then
+    :meth:`close` to flush the file.  It is a context manager.
     """
 
     def __init__(
@@ -178,12 +165,13 @@ class RerunSink:
                     _label_path(slug), rr.TextDocument(label), static=True
                 )
 
-    def observe(self, item: EntityState | RprFrame) -> None:
-        """Log one entity state or decoded RPR frame at its simulation time."""
+    def observe(self, state: EntityState) -> None:
+        """Log one entity state at its simulation time."""
 
         if self._closed:
             raise RuntimeError("RerunSink is closed")
-        state = _state_of(item)
+        if not isinstance(state, EntityState):
+            raise TypeError(f"observe expects EntityState, got {type(state).__name__}")
         slug = entity_slug(state.key)
         self._rec.set_time("sim_time", duration=float(state.timestamp))
 

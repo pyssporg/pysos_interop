@@ -19,8 +19,10 @@ meet at a shared, replaceable seam instead of negotiating pairwise.
   rates, and wire field order are adapter concerns. The model itself stays
   frame-explicit and protocol-free.
 - **Standard-library core.** `pysos_interop` must install and import anywhere
-  Python 3.10+ runs. Optional protocols, DIS and RPR, are extras; neither is
-  imported by the core.
+  Python 3.11+ runs. DIS is an optional extra and is not imported by the core.
+- **RPR is consumed, not owned.** RPR interoperability is consumed from a
+  `pyfmi_rpr`-built communication FMU through its wire interface, never as a
+  Python import of `pyfmi_rpr` or `pysos_rpr`.
 - **Pure, testable kernels.** Rate conversion, dead reckoning and staleness are
   pure functions with explicit inputs. Transport raises typed errors.
 - **Record and replay without a transport.** JSONL is the lowest common
@@ -41,9 +43,10 @@ meet at a shared, replaceable seam instead of negotiating pairwise.
   optional, lazily imported sink may export a recorded or handed-in entity
   stream to an `.rrd` file for offline inspection; it owns no process and is
   not a live protocol bridge.
-- **Not an application.** No CLI and no run control. `Channel`, `RprChannel`,
-  `JsonlRecorder`, `RprJsonlRecorder` and the `iter_*` functions are library
-  edge code, not sinks that own a process.
+- **Not an application.** No CLI and no run control. `Channel`,
+  `JsonlRecorder`, `SampleFanIn` and the `iter_*` functions are library edge
+  code, not sinks that own a process.
 - **Not a dependency hub for the family.** The core depends on no other
-  `pysos_*` or `pyssp_*` package and imports neither DIS nor RPR. The optional
-  RPR adapter is the only sibling dependency, isolated in the `rpr` extra.
+  `pysos_*` or `pyssp_*` package and imports neither DIS nor RPR. RPR traffic
+  is consumed through a built FMU's wire interface, not a Python package
+  dependency.

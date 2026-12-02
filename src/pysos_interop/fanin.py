@@ -1,17 +1,16 @@
 """Per-sample fan-in barrier for the recorder edge.
 
-RPR carries no timestamp, so every publisher slug owns an independent ordinal
-sequence and the recorder stamps sample ``n`` at ``n * sample_period_s``. A
-sample is complete only when every expected slug has contributed its ordinal
-``n``. If one publisher disappears the barrier must not hold the recording
-hostage, so a watchdog flushes the oldest partial sample once it has waited
-longer than ``watchdog_s``; entities that never arrived are simply absent, and
-the CSV export renders their channels as ``nan``.
+Ordinal-only wire samples carry no timestamp, so every publisher slug owns an
+independent ordinal sequence and the recorder stamps sample ``n`` at
+``n * sample_period_s``. A sample is complete only when every expected slug has
+contributed its ordinal ``n``. If one publisher disappears the barrier must not
+hold the recording hostage, so a watchdog flushes the oldest partial sample
+once it has waited longer than ``watchdog_s``; entities that never arrived are
+simply absent, and the CSV export renders their channels as ``nan``.
 
 The class owns no sockets, no protocol messages and no file format: it takes
 decoded states and a ``write_sample`` callback, which keeps the watchdog
-testable with a fake clock. It is standard-library only and is not part of the
-optional ``rpr`` extra.
+testable with a fake clock. It is standard-library only.
 """
 
 from __future__ import annotations
@@ -25,11 +24,11 @@ DEFAULT_WATCHDOG_S = 2.0
 
 
 def sample_timestamp(ordinal: int, sample_period_s: float = 0.1) -> float:
-    """Return the RPR-edge time base for sample *ordinal*.
+    """Return the recorder edge time base for sample *ordinal*.
 
-    RPR has no time field, so publishers and recorders agree on ordinal ``n``
-    at ``n * sample_period_s``. This is the same timestamp ``SampleFanIn``
-    uses to key pending samples.
+    Wire samples without a timestamp field are keyed by ordinal ``n`` at
+    ``n * sample_period_s``. This is the same timestamp ``SampleFanIn`` uses to
+    key pending samples.
     """
 
     return float(ordinal) * float(sample_period_s)

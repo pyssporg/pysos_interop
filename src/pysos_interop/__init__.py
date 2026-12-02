@@ -2,9 +2,10 @@
 
 The core imports only the standard library.  DIS support lives in
 :mod:`pysos_interop.dis` and needs the optional ``opendis`` package.  RPR
-support lives in :mod:`pysos_interop.rpr` and needs the optional
-``pysos-rpr`` package; neither adapter is imported here.  Recorder-side sample
-assembly lives in :mod:`pysos_interop.fanin` and is standard-library only.
+traffic is consumed from a ``pyfmi_rpr``-built communication FMU through its
+wire interface; this package never imports ``pyfmi_rpr`` or ``pysos_rpr``.
+Recorder-side sample assembly lives in :mod:`pysos_interop.fanin` and is
+standard-library only.
 """
 
 from __future__ import annotations
@@ -36,7 +37,7 @@ from .truth import (
     read_truth_metadata,
 )
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"
 
 __all__ = [
     "Channel",

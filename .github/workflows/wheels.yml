@@ -40,6 +40,7 @@ jobs:
                   f"built {pysos_interop.__version__}, tag {os.environ['GITHUB_REF_NAME']}")
           assert "opendis" not in sys.modules
           assert "pysos_rpr" not in sys.modules
+          assert "pyfmi_rpr" not in sys.modules
           PY
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

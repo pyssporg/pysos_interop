@@ -92,7 +92,7 @@ def test_ordinals_advance_per_slug_and_key_samples_by_period():
     assert fan_in.pending == {}
 
 
-def test_sample_timestamp_is_the_rpr_edge_time_base():
+def test_sample_timestamp_is_the_recorder_edge_time_base():
     assert sample_timestamp(0) == 0.0
     assert sample_timestamp(1) == pytest.approx(0.1)
     assert sample_timestamp(25, 0.04) == pytest.approx(1.0)
